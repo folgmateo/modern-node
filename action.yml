@@ -1,0 +1,39 @@
+name: "modern-node"
+description: "Flag EOL Node versions, deprecated/removed Node APIs and dependencies Node now ships built in"
+author: "Mateo Folgar"
+branding:
+  icon: zap
+  color: green
+inputs:
+  path:
+    description: "Project directory to scan"
+    required: false
+    default: "."
+  strict:
+    description: "Fail on warnings too"
+    required: false
+    default: "false"
+  ignore:
+    description: "Comma-separated folders to skip"
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - name: Install
+      shell: bash
+      run: npm ci --omit=dev --prefix "$GITHUB_ACTION_PATH" --no-audit --no-fund
+    - name: Scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+      run: |
+        args=("$INPUT_PATH" --quiet)
+        if [ "$INPUT_STRICT" = "true" ]; then args+=(--strict); fi
+        if [ -n "$INPUT_IGNORE" ]; then args+=(--ignore "$INPUT_IGNORE"); fi
+        node "$GITHUB_ACTION_PATH/bin/modern-node.js" "${args[@]}"

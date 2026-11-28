@@ -1,0 +1,50 @@
+{
+  "name": "modern-node",
+  "version": "1.0.0",
+  "description": "Keep your coding agent on modern Node.js: version-aware scanner for EOL runtimes, deprecated APIs and dependencies that Node now ships built in. Agent skill + CLI + GitHub Action.",
+  "main": "src/index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "self-check": "node bin/modern-node.js . --quiet --ignore test/fixtures"
+  },
+  "keywords": [
+    "nodejs",
+    "agent-skills",
+    "ai-agents",
+    "cursor",
+    "claude-code",
+    "codex",
+    "deprecations",
+    "e18e",
+    "modernization",
+    "lts"
+  ],
+  "author": "Mateo Folgar (https://github.com/folgmateo)",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "module-replacements": "~3.4.0"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "modern-node": "bin/modern-node.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "data",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/folgmateo/modern-node.git"
+  }
+}
