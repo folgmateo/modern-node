@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { scan, describe, releaseStatus, supportedLts, minVersionOfRange, parseVersion } from "../src/index.js";
 
@@ -75,6 +76,21 @@ test("describe() for single packages", () => {
   assert.equal(chalkOld.tooNew[0].id, "util.styleText");
 });
 
+test("ignore accepts ./, trailing slash and plain forms", () => {
+  for (const ignore of ["src", "./src", "src/", "./src/"]) {
+    const r = scan(fx("legacy"), { today, ignore: [ignore] });
+    assert.equal(r.filesScanned, 0, `ignore ${ignore} should skip src/`);
+    assert.ok(!r.findings.some((f) => f.file?.startsWith("src/")), ignore);
+  }
+});
+
+test("library errors are descriptive", () => {
+  assert.throws(() => scan(fx("does-not-exist")), /No such directory/);
+  assert.throws(() => scan(path.join(fx("legacy"), "package.json")), /No such directory/);
+  assert.throws(() => scan(fx("legacy"), { target: "abc" }), /Invalid target "abc"/);
+  assert.throws(() => scan(fx("broken-json")), /package\.json is not valid JSON/);
+});
+
 test("CLI", () => {
   const legacy = run(fx("legacy"));
   assert.equal(legacy.status, 1);
@@ -88,4 +104,29 @@ test("CLI", () => {
   assert.match(run("status", "20").stdout, /EOL/);
   assert.equal(run("--bogus").status, 2);
   assert.match(run("--help").stdout, /Usage/);
+});
+
+test("CLI: --version prints the package version", () => {
+  const pkg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "package.json"), "utf8"));
+  const v = spawnSync(process.execPath, [cli, "--version"], { encoding: "utf8" });
+  assert.equal(v.status, 0);
+  assert.equal(v.stdout.trim(), pkg.version);
+});
+
+test("CLI: bad input is a usage error (exit 2) with a clear message", () => {
+  const cases = [
+    [["status", "abc"], /"abc" is not a Node version/],
+    [[fx("legacy"), "--target", "abc"], /invalid --target "abc"/],
+    [["does-not-exist"], /No such directory: does-not-exist/],
+    [[fx("broken-json")], /is not valid JSON/],
+  ];
+  for (const [args, msg] of cases) {
+    const r = run(...args);
+    assert.equal(r.status, 2, `exit code for ${args.join(" ")}`);
+    assert.match(r.stderr, msg);
+    assert.doesNotMatch(r.stderr, /ENOENT|Invalid time value/);
+  }
+  const badDate = spawnSync(process.execPath, [cli, fx("modern"), "--today", "not-a-date"], { encoding: "utf8" });
+  assert.equal(badDate.status, 2);
+  assert.match(badDate.stderr, /invalid --today/);
 });

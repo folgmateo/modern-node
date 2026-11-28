@@ -40,7 +40,10 @@ const { values: o, positionals } = parsed;
 if (o.help) { console.log(HELP); process.exit(0); }
 if (o.version) { console.log(pkg.version); process.exit(0); }
 
+const usageError = (msg) => { console.error(`modern-node: ${msg}`); process.exit(2); };
 const today = o.today ? new Date(o.today) : new Date();
+if (Number.isNaN(today.getTime())) usageError(`invalid --today "${o.today}", expected a date such as 2026-11-28`);
+if (o.target && !parseVersion(o.target)) usageError(`invalid --target "${o.target}", expected a Node version such as 22 or 22.3.1`);
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
 const LABEL = { error: c(31, "error  "), warning: c(33, "warning"), info: c(36, "info   ") };
@@ -64,7 +67,9 @@ if (cmd === "check") {
 }
 
 if (cmd === "status") {
-  const majors = rest.length ? rest.map((v) => parseVersion(v)?.[0]).filter(Boolean) : [18, 20, 22, 24, 26];
+  const bad = rest.find((v) => !parseVersion(v));
+  if (bad) usageError(`"${bad}" is not a Node version, expected e.g. "modern-node status 22"`);
+  const majors = rest.length ? rest.map((v) => parseVersion(v)[0]) : [18, 20, 22, 24, 26];
   const rows = majors.map((m) => ({ major: m, ...releaseStatus(m, today) }));
   if (o.json) { out({ supportedLts: supportedLts(today), versions: rows }); process.exit(0); }
   for (const r of rows) {

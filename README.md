@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/folgmateo/modern-node/actions/workflows/ci.yml/badge.svg)](https://github.com/folgmateo/modern-node/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node.js >=22](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](package.json)
 
 **Keep your coding agent on modern Node.js.** An [Agent Skill](https://agentskills.io) plus a zero-config, version-aware scanner that flags end-of-life Node versions, deprecated and removed Node APIs, and npm packages that Node now ships built in.
 
@@ -22,6 +23,60 @@ legacy-app · target Node 18.0.0 (engines.node) · 2 source files
   info    nodemon (scripts: dev) can be replaced by the built-in `node --watch` (stable since Node 22) — after upgrading to Node ≥22.0.0
 ✖ 10 error(s), 10 warning(s), 11 suggestion(s)
 ```
+
+## Quickstart
+
+Requires Node.js 22 or newer. Nothing to install: run it straight from GitHub.
+
+```bash
+npx -y github:folgmateo/modern-node                    # scan the current project
+npx -y github:folgmateo/modern-node check uuid         # before adding a dependency
+npx -y github:folgmateo/modern-node status 22 26       # which Node versions are supported
+```
+
+Or clone the repo: `git clone https://github.com/folgmateo/modern-node && cd modern-node && npm install`, then `node bin/modern-node.js <project-dir>`.
+
+### Examples
+
+Before adding a dependency, check for a built-in or lighter option:
+
+```text
+$ modern-node check uuid node-fetch --target 22
+→ uuid: consider instead
+    • crypto.randomUUID (Node ≥16.7.0)
+    https://e18e.dev/docs/replacements/uuidv4.html
+→ node-fetch: consider instead
+    • fetch (Node ≥18.0.0)
+    • npm:ofetch
+    • npm:ky
+    https://e18e.dev/docs/replacements/fetch.html
+```
+
+Check which Node versions are still supported (output as of 2026-11-28):
+
+```text
+$ modern-node status 20 22 26
+Node 20  EOL  (end of life 2026-04-30)
+Node 22  maintenance LTS  (end of life 2027-04-30)
+Node 26  active LTS  (end of life 2029-04-30)
+```
+
+Scan a legacy project, showing only errors and warnings (trimmed to the first findings):
+
+```text
+$ modern-node test/fixtures/legacy --no-source --quiet
+legacy-app · target Node 18.0.0 (engines.node) · 0 source files
+  error   Node 18 (18) reached end-of-life on 2025-04-30 and gets no security fixes [runtime/eol] .github/workflows/ci.yml:5
+          fix: Move to Node 26 (active LTS)
+  error   Node 20 (20) reached end-of-life on 2026-04-30 and gets no security fixes [runtime/eol] .github/workflows/ci.yml:5
+          fix: Move to Node 26 (active LTS)
+  error   Node 16 (16) reached end-of-life on 2023-09-11 and gets no security fixes [runtime/eol] .nvmrc
+          fix: Move to Node 26 (active LTS)
+  …
+✖ 5 error(s), 6 warning(s), 6 suggestion(s)
+```
+
+It exits with `1` here, so it can fail a CI job as is.
 
 ## Install the skill (Cursor, Claude Code, Codex, Grok Bot, OpenClaw…)
 
@@ -94,6 +149,8 @@ npm test             # node:test, Node 22+
 npm run self-check   # the scanner checks itself
 ```
 
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [ROADMAP](ROADMAP.md) for good first issues.
+
 Credits: dependency data from [e18e/module-replacements](https://github.com/e18e/module-replacements) (MIT), the community effort to clean up the JS ecosystem.
 
 ---
@@ -109,6 +166,8 @@ npx -y github:folgmateo/modern-node check axios uuid  # antes de agregar una dep
 ```
 
 Solo sugiere lo que tu versión de Node (`engines.node`) soporta, funciona sin conexión y trae una GitHub Action para revisar PRs.
+
+Requiere Node.js 22 o superior. Para contribuir, mirá [CONTRIBUTING.md](CONTRIBUTING.md) y el [ROADMAP](ROADMAP.md). Los ejemplos de uso y la salida completa están en la sección [Quickstart](#quickstart) de arriba.
 
 ## License
 
