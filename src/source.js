@@ -95,7 +95,9 @@ export const RULES = [
 ];
 
 function* walk(dir) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; } // unreadable folder: skip it, don't abort the scan
+  for (const entry of entries) {
     if (entry.name.startsWith(".") && entry.name !== ".github") { if (entry.isDirectory()) continue; }
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) { if (!IGNORED.has(entry.name)) yield* walk(p); }
@@ -148,12 +150,14 @@ function withoutComments(line, state) {
 export function checkSource(root, pkg, target, { maxFiles = 5000, ignore = [] } = {}) {
   const findings = [];
   let files = 0;
+  // "./src/", "src" and "src/" all mean the same folder
+  const skip = ignore.filter(Boolean).map((p) => path.normalize(p).replace(/[\\/]+$/, ""));
   for (const file of walk(root)) {
     if (files >= maxFiles) break;
     let text;
     try { if (statSync(file).size > 1_000_000) continue; text = readFileSync(file, "utf8"); } catch { continue; }
     const rel = path.relative(root, file);
-    if (ignore.some((p) => rel === p || rel.startsWith(p.replace(/\/?$/, "/")))) continue;
+    if (skip.some((p) => rel === p || rel.startsWith(p + path.sep))) continue;
     const esm = isEsm(file, pkg?.type);
     files++;
     const state = { block: false, quote: null };

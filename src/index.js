@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { checkRuntime } from "./runtime.js";
 import { checkDependencies, describe, lookup } from "./deps.js";
@@ -17,8 +17,14 @@ const ORDER = { error: 0, warning: 1, info: 2 };
  * @param {{ target?: string, source?: boolean, today?: Date, ignore?: string[] }} [options] ignore: path prefixes to skip
  */
 export function scan(root = ".", { target, source = true, today = new Date(), ignore = [] } = {}) {
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`No such directory: ${root}`);
+  if (target && !parseVersion(target)) throw new Error(`Invalid target "${target}": expected a Node version such as 22 or 22.3.1`);
   const pkgPath = path.join(root, "package.json");
-  const pkg = existsSync(pkgPath) ? JSON.parse(readFileSync(pkgPath, "utf8")) : null;
+  let pkg = null;
+  if (existsSync(pkgPath)) {
+    try { pkg = JSON.parse(readFileSync(pkgPath, "utf8")); }
+    catch (e) { throw new Error(`${pkgPath} is not valid JSON: ${e.message}`); }
+  }
 
   const runtime = checkRuntime(root, pkg, { today });
   const declaredTarget = minVersionOfRange(pkg?.engines?.node);
